@@ -84,6 +84,11 @@
           changed_when: true
           no_log: true
 
+      rescue:
+        - name: "Report the Tailscale login failure"
+          ansible.builtin.fail:
+            msg: "Tailscale login failed at task '{{ ansible_failed_task.name }}'"
+
       always:
         - name: "Remove the temporary auth key file"
           ansible.builtin.file:
@@ -117,3 +122,8 @@
           or tailscale_current.CorpDNS
           or tailscale_current.RouteAll
       changed_when: true
+
+  rescue:
+    - name: "Report the Tailscale configuration failure"
+      ansible.builtin.fail:
+        msg: "Tailscale configuration failed at task '{{ ansible_failed_task.name }}'"

@@ -33,6 +33,11 @@
         path: "/tmp/helm-{{ helm_version }}-linux-{{ helm_arch }}.tar.gz"
         state: absent
 
+  rescue:
+    - name: "Report the Helm installation failure"
+      ansible.builtin.fail:
+        msg: "Helm installation failed at task '{{ ansible_failed_task.name }}'"
+
 - name: "Verify final Helm version"
   ansible.builtin.command: "/usr/local/bin/helm version --short"
   register: helm_final_version
