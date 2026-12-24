@@ -1,0 +1,119 @@
+---
+- name: "Install Tailscale repository keyring"
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/debian/{{ tailscale_distribution_release }}.noarmor.gpg"
+    dest: "{{ tailscale_keyring_path }}"
+    checksum: "{{ tailscale_keyring_checksum }}"
+    mode: "0644"
+
+- name: "Add Tailscale apt repository"
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.list
+    content: >
+      deb [signed-by={{ tailscale_keyring_path }}]
+      https://pkgs.tailscale.com/stable/debian {{ tailscale_distribution_release }} main
+    mode: "0644"
+  register: tailscale_repository
+
+- name: "Install Tailscale package"
+  ansible.builtin.apt:
+    name: "tailscale={{ tailscale_version }}"
+    state: present
+    update_cache: true
+  when: not (ansible_check_mode and tailscale_repository.changed)
+
+- name: "Check Tailscale binary"
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: tailscale_binary
+
+- name: "Configure Tailscale"
+  when: tailscale_binary.stat.exists
+  block:
+    - name: "Enable and start tailscaled"
+      ansible.builtin.systemd:
+        name: tailscaled
+        enabled: true
+        state: started
+
+    - name: "Read Tailscale state"
+      ansible.builtin.command: /usr/bin/tailscale status --json
+      register: tailscale_status
+      until: (tailscale_status.stdout | from_json).BackendState not in ['NoState', 'Starting']
+      retries: 10
+      delay: 3
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: "Log in to Tailscale"
+      when:
+        - (tailscale_status.stdout | from_json).BackendState == 'NeedsLogin'
+        - not ansible_check_mode
+      block:
+        - name: "Require an auth key"
+          ansible.builtin.assert:
+            that: tailscale_auth_key | length > 0
+            fail_msg: "Tailscale needs login: export TS_AUTHKEY and run the playbook again"
+            quiet: true
+
+        - name: "Create a temporary auth key file"
+          ansible.builtin.tempfile:
+            state: file
+          register: tailscale_auth_key_file
+
+        - name: "Write the auth key"
+          ansible.builtin.copy:
+            content: "{{ tailscale_auth_key }}"
+            dest: "{{ tailscale_auth_key_file.path }}"
+            mode: "0600"
+          no_log: true
+
+        - name: "Bring Tailscale up"
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/tailscale
+              - up
+              - "--auth-key=file:{{ tailscale_auth_key_file.path }}"
+              - "--hostname={{ tailscale_hostname }}"
+              - "--advertise-routes={{ tailscale_advertise_routes | join(',') }}"
+              - "--advertise-tags={{ tailscale_advertise_tags | join(',') }}"
+              - "--accept-dns=false"
+              - "--accept-routes=false"
+              - "--timeout={{ tailscale_up_timeout }}"
+          changed_when: true
+          no_log: true
+
+      always:
+        - name: "Remove the temporary auth key file"
+          ansible.builtin.file:
+            path: "{{ tailscale_auth_key_file.path }}"
+            state: absent
+          when: tailscale_auth_key_file.path is defined
+
+    - name: "Read Tailscale preferences"
+      ansible.builtin.command: /usr/bin/tailscale debug prefs
+      register: tailscale_prefs
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: "Reconcile Tailscale settings"
+      vars:
+        tailscale_current: "{{ tailscale_prefs.stdout | from_json }}"
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/tailscale
+          - set
+          - "--hostname={{ tailscale_hostname }}"
+          - "--advertise-routes={{ tailscale_advertise_routes | join(',') }}"
+          - "--accept-dns=false"
+          - "--accept-routes=false"
+      when:
+        - (tailscale_status.stdout | from_json).BackendState == 'Running'
+        - >-
+          tailscale_current.Hostname != tailscale_hostname
+          or (tailscale_current.AdvertiseRoutes | default([], true) | sort) != (tailscale_advertise_routes | sort)
+          or tailscale_current.CorpDNS
+          or tailscale_current.RouteAll
+      changed_when: true

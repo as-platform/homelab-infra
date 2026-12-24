@@ -6,6 +6,8 @@
     - k3s
     - helm
     - registries
+    - role: tailscale
+      tags: tailscale
 
 - name: "Worker node configuration"
   hosts: k3s_agent

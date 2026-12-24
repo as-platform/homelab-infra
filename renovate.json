@@ -32,6 +32,19 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "k3s-io/k3s",
       "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "description": "Tailscale package version in the tailscale role",
+      "managerFilePatterns": [
+        "/roles/tailscale/defaults/main\\.yml$/"
+      ],
+      "matchStrings": [
+        "tailscale_version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "deb",
+      "depNameTemplate": "tailscale",
+      "registryUrlTemplate": "https://pkgs.tailscale.com/stable/debian?suite=trixie&components=main&binaryArch=amd64"
     }
   ],
   "packageRules": [
@@ -41,6 +54,12 @@
       ],
       "automerge": false,
       "separateMinorPatch": true
+    },
+    {
+      "matchDepNames": [
+        "tailscale"
+      ],
+      "automerge": false
     }
   ]
 }

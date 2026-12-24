@@ -20,6 +20,7 @@ ansible-playbook site.yml
 - **Кластер:** ставит K3s и Helm.
 - **Registry:** даёт узлам доступ к Zot.
 - **Доступ:** добавляет контекст кластера в kubeconfig.
+- **Удалённый доступ:** делает control plane узел subnet router в Tailscale. Для первого входа auth key берётся из `TS_AUTHKEY`.
 
 ## Использование
 
@@ -39,7 +40,8 @@ ansible/
     ├── common/           # базовая подготовка узла
     ├── k3s/              # установка и настройка K3s
     ├── helm/             # установка Helm
-    └── registries/       # доступ узла к реестру Zot
+    ├── registries/       # доступ узла к реестру Zot
+    └── tailscale/        # subnet router в Tailscale
 ```
 
 ## Лицензия

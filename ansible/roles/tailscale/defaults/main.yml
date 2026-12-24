@@ -1,0 +1,14 @@
+---
+tailscale_version: "1.106.6"
+tailscale_distribution_release: "trixie"
+tailscale_keyring_checksum: "sha256:3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39"
+tailscale_keyring_path: /usr/share/keyrings/tailscale-archive-keyring.gpg
+tailscale_hostname: homelab-router
+tailscale_advertise_routes:
+  - "192.168.1.50/32"
+  - "192.168.1.80/32"
+  - "192.168.1.90/32"
+tailscale_advertise_tags:
+  - "tag:homelab-router"
+tailscale_auth_key: "{{ lookup('env', 'TS_AUTHKEY') }}"
+tailscale_up_timeout: "60s"

@@ -20,6 +20,7 @@ ansible-playbook site.yml
 - **Cluster:** installs K3s and Helm.
 - **Registry:** gives the nodes access to Zot.
 - **Access:** adds the cluster context to your kubeconfig.
+- **Remote access:** makes the control plane node a Tailscale subnet router. The first login takes the auth key from `TS_AUTHKEY`.
 
 ## Usage
 
@@ -39,7 +40,8 @@ ansible/
     ├── common/           # basic node preparation
     ├── k3s/              # K3s installation and configuration
     ├── helm/             # Helm installation
-    └── registries/       # access of the node to the Zot registry
+    ├── registries/       # access of the node to the Zot registry
+    └── tailscale/        # Tailscale subnet router
 ```
 
 ## License
